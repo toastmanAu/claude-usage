@@ -15,6 +15,7 @@ from pathlib import Path
 from datetime import datetime, date, timedelta
 
 from scanner import VERSION
+from fxrate import get_aud_rate
 
 DB_PATH = Path(os.environ.get("CLAUDE_USAGE_DB", Path.home() / ".claude" / "usage.db"))
 
@@ -74,7 +75,7 @@ def fmt(n):
     return str(n)
 
 def fmt_cost(c):
-    return f"${c:.4f}"
+    return f"${c:.4f} USD (A${c * get_aud_rate():.4f})"
 
 def hr(char="-", width=60):
     print(char * width)

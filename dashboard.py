@@ -11,6 +11,7 @@ from pathlib import Path
 from datetime import datetime
 
 from scanner import VERSION, init_db
+from fxrate import get_aud_rate
 
 DB_PATH = Path(os.environ.get("CLAUDE_USAGE_DB", Path.home() / ".claude" / "usage.db"))
 
@@ -226,6 +227,7 @@ def get_dashboard_data(db_path=DB_PATH):
         "subagent_by_type": subagent_by_type,
         "top_dispatches":  top_dispatches,
         "generated_at":    datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "aud_rate":        get_aud_rate(),
     }
 
 
@@ -641,6 +643,7 @@ let selectedModels = new Set();
 let allModelsList = [];
 let selectedRange = '30d';
 let charts = {};
+let audRate = 1.52;  // USD->AUD; replaced by /api/data aud_rate on load
 let sessionSortCol = 'last';
 let modelSortCol = 'cost';
 let modelSortDir = 'desc';
@@ -783,8 +786,10 @@ function fmt(n) {
   if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
   return n.toLocaleString();
 }
-function fmtCost(c)    { return '$' + c.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
-function fmtCostBig(c) { return '$' + c.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtUSD(c, dp) { return '$' + c.toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
+function fmtAUD(c, dp) { return 'A$' + (c * audRate).toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }); }
+function fmtCost(c)    { return fmtUSD(c, 4) + ' USD (' + fmtAUD(c, 4) + ')'; }
+function fmtCostBig(c) { return fmtUSD(c, 2) + ' USD · ' + fmtAUD(c, 2); }
 
 // ── Chart colors ───────────────────────────────────────────────────────────
 // Warm/neutral palette kept in sync with the CSS :root variables so charts match
@@ -1308,7 +1313,7 @@ function renderStats(t) {
     { label: 'Subagent Tokens', value: fmt(t.subagent_tokens || 0), sub: 'included in totals' },
     { label: 'Cache Read',     value: fmt(t.cache_read),           sub: 'from prompt cache' },
     { label: 'Cache Creation', value: fmt(t.cache_creation),       sub: 'writes to prompt cache' },
-    { label: 'Est. Cost',      value: fmtCostBig(t.cost),          sub: 'API pricing, June 2026', color: C.green },
+    { label: 'Est. Cost',      value: fmtCostBig(t.cost),          sub: 'USD · AUD @ ' + audRate, color: C.green },
   ];
   document.getElementById('stats-row').innerHTML = stats.map(s => `
     <div class="stat-card">
@@ -1909,6 +1914,7 @@ async function loadData() {
     document.getElementById('meta').innerHTML = 'Updated: ' + esc(d.generated_at) + refreshNote;
 
     const isFirstLoad = rawData === null;
+    if (d.aud_rate) audRate = d.aud_rate;
     rawData = d;
 
     if (isFirstLoad) {

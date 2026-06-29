@@ -174,10 +174,12 @@ class TestFmt(unittest.TestCase):
 
 
 class TestFmtCost(unittest.TestCase):
-    def test_formatting(self):
-        self.assertEqual(fmt_cost(3.0), "$3.0000")
-        self.assertEqual(fmt_cost(0.0001), "$0.0001")
-        self.assertEqual(fmt_cost(0), "$0.0000")
+    @mock.patch("cli.get_aud_rate", return_value=2.0)
+    def test_formatting(self, _rate):
+        # fmt_cost shows USD with the AUD conversion alongside; rate pinned to 2.0.
+        self.assertEqual(fmt_cost(3.0), "$3.0000 USD (A$6.0000)")
+        self.assertEqual(fmt_cost(1.5), "$1.5000 USD (A$3.0000)")
+        self.assertEqual(fmt_cost(0), "$0.0000 USD (A$0.0000)")
 
 
 class TestPricingConsistency(unittest.TestCase):
