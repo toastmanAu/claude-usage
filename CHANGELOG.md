@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.1 — 2026-07-03
+
+### Scanner / CLI / Dashboard
+
+- Added an explicit **Sonnet 5** (`claude-sonnet-5`) pricing row to both the CLI and dashboard pricing tables, at the Sonnet tier ($3 in / $15 out, cache $0.30 read / $3.75 write). Sonnet 5 usage was already costed correctly via the generic `sonnet` substring fallback, but it now has its own exact-match row so a future Sonnet-5-only rate change can't silently ride the Sonnet 4.x price, and it's covered by an explicit regression guard (matching the existing Opus 4.8 / Fable 5 guards). Fable / Mythos monitoring is unchanged.
+
 ## v1.5.0 — 2026-06-21
 
 ### Dashboard

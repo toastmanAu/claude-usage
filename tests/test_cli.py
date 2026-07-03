@@ -17,6 +17,7 @@ class TestGetPricing(unittest.TestCase):
     def test_all_known_models_have_pricing(self):
         for model in ("claude-fable-5", "claude-mythos-5",
                        "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5",
+                       "claude-sonnet-5",
                        "claude-sonnet-4-7", "claude-sonnet-4-6", "claude-sonnet-4-5",
                        "claude-haiku-4-7", "claude-haiku-4-6", "claude-haiku-4-5"):
             p = get_pricing(model)
@@ -55,6 +56,21 @@ class TestGetPricing(unittest.TestCase):
         p = get_pricing("claude-opus-4-8")
         self.assertEqual(p["input"], 5.00)
         self.assertEqual(p["output"], 25.00)
+
+    def test_sonnet_5_has_explicit_entry(self):
+        """Regression guard — Sonnet 5 must have its own row, not just resolve
+        via the generic 'sonnet' substring fallback, so a future Sonnet-5-only
+        price change can't silently ride on the Sonnet 4.x rate."""
+        self.assertIn("claude-sonnet-5", PRICING)
+        p = get_pricing("claude-sonnet-5")
+        self.assertEqual(p["input"], 3.00)
+        self.assertEqual(p["output"], 15.00)
+
+    def test_sonnet_5_with_date_suffix(self):
+        """Model strings from JSONL often have date suffixes."""
+        p = get_pricing("claude-sonnet-5-20260601")
+        self.assertEqual(p["input"], 3.00)
+        self.assertEqual(p["output"], 15.00)
 
     def test_opus_4_7_has_explicit_entry(self):
         """Regression guard for issue #61 — Opus 4.7 must be present."""
